@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Text Sharing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 2rem;
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .info {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        #sharedText {
+            width: 100%;
+            min-height: 400px;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            resize: vertical;
+            font-family: 'Consolas', 'Monaco', monospace;
+            transition: border-color 0.3s;
+        }
+
+        #sharedText:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        .user-count {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Shared Text Editor</h1>
+        
+        <div id="status" class="status disconnected">
+            Connecting...
+        </div>
+
+        <div class="info">
+            Type anything below and it will be synchronized with all connected users in real-time!
+        </div>
+
+        <textarea id="sharedText" placeholder="Start typing here... Everyone connected will see your changes instantly!"></textarea>
+
+        <div class="footer">
+            Open this page in multiple browser tabs or share the URL with others to collaborate!
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const textarea = document.getElementById('sharedText');
+        const statusDiv = document.getElementById('status');
+        const socket = io();
+
+        let isUpdatingFromServer = false;
+
+        // Connection status
+        socket.on('connect', () => {
+            statusDiv.textContent = '✓ Connected - You are live with others!';
+            statusDiv.className = 'status connected';
+            console.log('Connected to server');
+        });
+
+        socket.on('disconnect', () => {
+            statusDiv.textContent = '✗ Disconnected - Trying to reconnect...';
+            statusDiv.className = 'status disconnected';
+            console.log('Disconnected from server');
+        });
+
+        // Receive initial text or updates from server
+        socket.on('text-update', (text) => {
+            // Save cursor position
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            
+            // Update text
+            isUpdatingFromServer = true;
+            textarea.value = text;
+            
+            // Restore cursor position
+            textarea.setSelectionRange(start, end);
+            
+            isUpdatingFromServer = false;
+        });
+
+        // Send text changes to server
+        textarea.addEventListener('input', () => {
+            if (!isUpdatingFromServer) {
+                socket.emit('text-change', textarea.value);
+            }
+        });
+    </script>
+</body>
+</html>
